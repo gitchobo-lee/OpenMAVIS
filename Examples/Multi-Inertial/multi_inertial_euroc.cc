@@ -43,6 +43,26 @@ void LoadImages(const string &strPathLeft, const string &strPathRight, const str
 
 void LoadIMU(const string &strImuPath, vector<double> &vTimeStamps, vector<cv::Point3f> &vAcc, vector<cv::Point3f> &vGyro);
 
+
+cv::Mat ApplyGamma(const cv::Mat& img, double gamma, double thresh_mean = 60.0)
+{
+    CV_Assert(gamma > 0);
+
+    double mean_val = cv::mean(img)[0];
+
+    if(mean_val >= thresh_mean)
+        return img;
+
+    cv::Mat img_float, img_gamma;
+
+    img.convertTo(img_float, CV_32F, 1.0 / 255.0);
+    cv::pow(img_float, gamma, img_float);
+    img_float.convertTo(img_gamma, img.type(), 255.0);
+
+    return img_gamma;
+}
+
+
 int main(int argc, char **argv)
 {
     if(argc < 5)
@@ -139,10 +159,15 @@ int main(int argc, char **argv)
 
     // Create SLAM system. It initializes all system threads and gets ready to process frames.
     ORB_SLAM3::System SLAM(argv[1],argv[2],ORB_SLAM3::System::IMU_MULTI, true);
-    // argv[1]: Vocabulary argv[2]: yaml
 
+
+    vector<string> keypoint_log_names = {"keypoints_left.txt", "keypoints_right.txt",
+        "keypoints_sideleft.txt", "keypoints_sideright.txt"};
+    vector<ofstream> keypoint_logs(keypoint_log_names.size());
+    for(size_t i = 0; i < keypoint_log_names.size(); ++i)
+        keypoint_logs[i].open(keypoint_log_names[i], ios::app);
     cv::Mat imLeft, imRight, imSideLeft, imSideRight;
-    for (seq = 0; seq<num_seq; seq++) // seq = 1
+    for (seq = 0; seq<num_seq; seq++)
     {
         // Seq loop
         vector<ORB_SLAM3::IMU::Point> vImuMeas;
@@ -151,6 +176,8 @@ int main(int argc, char **argv)
         double t_track = 0.f;
         int num_rect = 0;
         int proccIm = 0;
+        double gamma = 0.025;
+        double thresh_mean = 50;
         for(int ni=0; ni<nImages[seq]; ni++, proccIm++)
         {
             // Read left and right images from file
@@ -187,6 +214,31 @@ int main(int argc, char **argv)
                 return 1;
             }
 
+            double mean_val = cv::mean(imLeft)[0];
+            if (mean_val < thresh_mean){
+                imLeft = ApplyGamma(imLeft, gamma, thresh_mean);
+                cv::equalizeHist(imLeft, imLeft);
+            }
+            
+            mean_val = cv::mean(imRight)[0];
+            if (mean_val < thresh_mean){
+                imRight = ApplyGamma(imRight, gamma, thresh_mean);
+                cv::equalizeHist(imRight, imRight);
+            }
+
+            mean_val = cv::mean(imSideLeft)[0];
+            if (mean_val < thresh_mean){
+                imSideLeft = ApplyGamma(imSideLeft, gamma, thresh_mean);
+                cv::equalizeHist(imSideLeft, imSideLeft);
+            }
+
+            mean_val = cv::mean(imSideRight)[0];
+            if (mean_val < thresh_mean){
+                imSideRight = ApplyGamma(imSideRight, gamma, thresh_mean);
+                cv::equalizeHist(imSideRight, imSideRight);
+            }
+
+
             double tframe = vTimestampsCam[seq][ni];
 
             // Load imu measurements from previous frame
@@ -210,6 +262,15 @@ int main(int argc, char **argv)
             // Pass the images to the SLAM system
             Sophus::SE3f Twb = SLAM.TrackMulti(imLeft, imRight, imSideLeft, imSideRight, tframe, vImuMeas);
 
+            //const vector<int> keypoint_counts = SLAM.GetMultiTrackedKeyPointsPerCamera();
+            //if(keypoint_counts.size() >= keypoint_logs.size())
+            //{
+            //    for(size_t cam_idx = 0; cam_idx < keypoint_logs.size(); ++cam_idx)
+            //    {
+            //        if(keypoint_logs[cam_idx].is_open())
+            //            keypoint_logs[cam_idx] << seq << " " << ni << " " << keypoint_counts[cam_idx] << "\n";
+            //    }
+            //}
     #ifdef COMPILEDWITHC11
             std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
     #else
