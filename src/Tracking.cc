@@ -1849,38 +1849,11 @@ bool Tracking::PredictStateIMU()
         const Eigen::Vector3f V_world = mLastFrame.GetVelocity();
         Eigen::Matrix3f Rwb2 = IMU::NormalizeRotation(Rwb1 * mpImuPreintegratedFromLastKF->GetDeltaRotation(mpLastKeyFrame->GetImuBias()));
         Eigen::Vector3f twb2 = twb1 + Vwb1*t12 + 0.5f*t12*t12*Gz+ Rwb1*mpImuPreintegratedFromLastKF->GetDeltaPosition(mpLastKeyFrame->GetImuBias());
-        Eigen::Vector3f Vwb2 = Vwb1 + t12*Gz + Rwb1 * mpImuPreintegratedFromLastKF->GetDeltaVelocity(mpLastKeyFrame->GetImuBias());
-
-        
-        ///////////// Stationary Situation Detecting Code ////////////////
-        //bool is_stationary =  (V_world.norm() < 5e-2 && dV_world.norm() < 5e-2);
-        bool is_stationary = false;
-        if(is_stationary)
-        {
-            //cout << "[IMU_DEBUG]" << 
-            //" | V_last = (" << V_world.x() << ", " << V_world.y() << ", " << V_world.z() << ")" << 
-            //" | norm = " << V_world.norm() << "\n" <<
-            //" | dV = (" << dV_preint.x() << ", " << dV_preint.y() << ", " << dV_preint.z() << ")" <<
-            //" | norm = " << dV_preint.norm() << "\n" <<
-            //" | dV_mettugi = ( " << dV_world.x() << dV_world.y() << dV_world.z() << ")" <<
-            //" | norm = " << dV_world.norm() << std::endl;
-            Eigen::Matrix3f Rwb2 = Rwb1;
-            Eigen::Vector3f twb2 = twb1;
-            Eigen::Vector3f Vwb2 = Eigen::Vector3f::Zero();
-        }
-        //////////////////////////////////////////////////////////////////  
+        Eigen::Vector3f Vwb2 = Vwb1 + t12*Gz + Rwb1 * mpImuPreintegratedFromLastKF->GetDeltaVelocity(mpLastKeyFrame->GetImuBias());  
         
         mCurrentFrame.SetImuPoseVelocity(Rwb2,twb2,Vwb2);
-        if(!is_stationary)
-        {
-            mCurrentFrame.mImuBias = mpLastKeyFrame->GetImuBias();
-            mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
-        }
-        else
-        {
-            mCurrentFrame.mImuBias = mLastFrame.mImuBias;
-            mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
-        }
+        mCurrentFrame.mImuBias = mLastFrame.mImuBias;
+        mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
 
         return true;
     }
@@ -1898,32 +1871,11 @@ bool Tracking::PredictStateIMU()
         Eigen::Vector3f twb2 = twb1 + Vwb1*t12 + 0.5f*t12*t12*Gz+ Rwb1 * mCurrentFrame.mpImuPreintegratedFrame->GetDeltaPosition(mLastFrame.mImuBias);
         Eigen::Vector3f Vwb2 = Vwb1 + t12*Gz + Rwb1 * mCurrentFrame.mpImuPreintegratedFrame->GetDeltaVelocity(mLastFrame.mImuBias);
 
-        //bool is_stationary = (V_world.norm() < 5e-2 && dV_world.norm() < 5e-2);
-        bool is_stationary = false;
-        if(is_stationary)
-        {
-            //cout << "[ZUPT_DEBUG]" << 
-            //" | V_last = (" << V_world.x() << ", " << V_world.y() << ", " << V_world.z() << ")" << 
-            //" | norm = " << V_world.norm() << "\n" <<
-            //" | dV = (" << dV_preint.x() << ", " << dV_preint.y() << ", " << dV_preint.z() << ")" <<
-            //" | norm = " << dV_preint.norm() << "\n" <<
-            //" | dV_mettugi = ( " << dV_world.x() << dV_world.y() << dV_world.z() << ")" <<
-            //" | norm = " << dV_world.norm() << std::endl;
-            Eigen::Matrix3f Rwb2 = Rwb1;
-            Eigen::Vector3f twb2 = twb1;
-            Eigen::Vector3f Vwb2 = Eigen::Vector3f::Zero();
-        }
         mCurrentFrame.SetImuPoseVelocity(Rwb2,twb2,Vwb2);
-        if(!is_stationary)
-        {
-            mCurrentFrame.mImuBias = mpLastKeyFrame->GetImuBias();
-            mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
-        }
-        else
-        {
-            mCurrentFrame.mImuBias = mLastFrame.mImuBias;
-            mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
-        }
+
+        mCurrentFrame.mImuBias = mLastFrame.mImuBias;
+        mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
+
 
         return true;
     }
