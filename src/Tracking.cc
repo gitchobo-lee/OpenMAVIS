@@ -2404,54 +2404,6 @@ void Tracking::Track()
             std::chrono::steady_clock::time_point time_StartNewKF = std::chrono::steady_clock::now();
 #endif
             bool bNeedKF = NeedNewKeyFrame();
-            
-            ///////////////////////////// ZUPT with image ///////////////////////////////
-            float avg_dy = 0;
-            float avg_dx = 0;
-            int cnt = 0;
-            for (int i = 0; i < mCurrentFrame.N; ++i) // N: number of "KeyPoints" not featurepoints
-            {
-                MapPoint* pMP = mCurrentFrame.mvpMapPoints[i];
-                if(!pMP) continue;
-                int idx_last = mLastFrame.GetIndexInMapPoint(pMP);
-                if(idx_last < 0) continue;
-                const cv::KeyPoint& kc = mCurrentFrame.mvKeysUn[i];
-                const cv::KeyPoint& kl = mLastFrame.mvKeysUn[idx_last];
-                float dx = kc.pt.x - kl.pt.x;
-                float dy = kc.pt.y - kl.pt.y;
-                if(!std::isfinite(dx) || !std::isfinite(dy)) continue;
-                if (fabs(dx) > 30 || fabs(dy) > 30) continue;
-                avg_dy += dy;
-                avg_dx += dx;
-                cnt++;
-            }
-            if (cnt > 50)
-            {        
-                avg_dx /= cnt;
-                avg_dy /= cnt;
-                cout << "[ZUPT]  avg_dx = " << avg_dx << " avg_dy = " << avg_dy << " cnt = " << cnt << endl;
-                if (fabs(avg_dy) < 0.3f && fabs(avg_dx) < 0.3f)
-                {
-                    mZUPTConsectiveCnt++;
-                    cout << "[ZUPT] Zero velocity state detected, Cnt : " << mZUPTConsectiveCnt << endl;
-                    mCurrentFrame.SetImuPoseVelocity(mLastFrame.GetImuRotation(), mLastFrame.GetImuPosition(), Eigen::Vector3f::Zero());
-                    mCurrentFrame.mImuBias = mLastFrame.mImuBias;
-                    mCurrentFrame.mPredBias = mCurrentFrame.mImuBias;
-                }
-                else
-                {
-                    mbInZUPT = false;
-                    mZUPTConsectiveCnt = 0;
-                }
-            }
-            else
-            {
-                avg_dx /= cnt;
-                avg_dy /= cnt;
-                cout << "[ZUPT: Elsecase] avg_dx = " << avg_dx << " avg_dy = " << avg_dy << " cnt = " << cnt << endl;
-            }
-            /////////////////////////////////////////////////////////////////////////////
-
             // Check if we need to insert a new keyframe
             // if(bNeedKF && bOK)
             if(bNeedKF && (bOK || (mInsertKFsLost && mState==RECENTLY_LOST &&
