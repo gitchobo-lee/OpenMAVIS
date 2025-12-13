@@ -419,6 +419,18 @@ vector<MapPoint*> KeyFrame::GetMapPointMatches()
     return mvpMapPoints;
 }
 
+int KeyFrame::GetIndexInMapPoint(MapPoint* pMP) const{
+    if (!pMP) return -1;
+    for (size_t i = 0; i < mvpMapPoints.size(); ++i)
+    {
+        if (mvpMapPoints[i] == pMP)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
 MapPoint* KeyFrame::GetMapPoint(const size_t &idx)
 {
     unique_lock<mutex> lock(mMutexFeatures);

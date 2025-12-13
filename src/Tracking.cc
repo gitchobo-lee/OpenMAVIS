@@ -2429,8 +2429,6 @@ void Tracking::Track()
             {        
                 avg_dx /= cnt;
                 avg_dy /= cnt;
-                cout << "[ZUPT]  avg_dx = " << avg_dx << " avg_dy = " << avg_dy << " cnt = " << cnt << endl;
-                //if (fabs(avg_dy) < 0.3f && fabs(avg_dx) < 0.3f)
                 if (fabs(avg_dy) < 0.1f)
                 {
                     mZUPTConsectiveCnt++;

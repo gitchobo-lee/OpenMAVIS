@@ -161,11 +161,12 @@ int main(int argc, char **argv)
     ORB_SLAM3::System SLAM(argv[1],argv[2],ORB_SLAM3::System::IMU_MULTI, true);
 
 
-    vector<string> keypoint_log_names = {"keypoints_left.txt", "keypoints_right.txt",
-        "keypoints_sideleft.txt", "keypoints_sideright.txt"};
-    vector<ofstream> keypoint_logs(keypoint_log_names.size());
-    for(size_t i = 0; i < keypoint_log_names.size(); ++i)
-        keypoint_logs[i].open(keypoint_log_names[i], ios::app);
+    //vector<string> keypoint_log_names = {"keypoints_left.txt", "keypoints_right.txt",
+    //    "keypoints_sideleft.txt", "keypoints_sideright.txt"};
+    //vector<string> keypoint_log_names = {"keypoints_yaxis.txt"}
+    //vector<ofstream> keypoint_logs(keypoint_log_names.size());
+    //for(size_t i = 0; i < keypoint_log_names.size(); ++i)
+    //    keypoint_logs[i].open(keypoint_log_names[i], ios::app);
     cv::Mat imLeft, imRight, imSideLeft, imSideRight;
     for (seq = 0; seq<num_seq; seq++)
     {

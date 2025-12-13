@@ -1163,11 +1163,46 @@ void System::SaveKeyFrameTrajectoryEuRoC(const string &filename)
     ofstream f;
     f.open(filename.c_str());
     f << fixed;
-    f << "# timestamp_s tx ty tz qx qy qz qw"<< endl;
+    f << "# timestamp_s tx ty tz qx qy qz qw xaverage yaverage" << endl;
 
     for(size_t i=0; i<vpKFs.size(); i++)
     {
+        float avg_dx = 0.0f;
+        float avg_dy = 0.0f;
+        int cnt = 0;
         KeyFrame* pKF = vpKFs[i];
+        const vector<MapPoint*>& vpMPs = pKF->GetMapPointMatches();
+        if (i > 0)
+        {
+            KeyFrame* lastpKF = vpKFs[i-1];
+            for (size_t j = 0; j < vpMPs.size(); j++) // N: number of "KeyPoints" not featurepoints
+            {
+                MapPoint* pMP = vpMPs[j];
+                if(!pMP) continue;
+                int idx_last = lastpKF->GetIndexInMapPoint(pMP);
+                if(idx_last < 0) continue;
+                const cv::KeyPoint& kc = pKF->mvKeysUn[j];
+                const cv::KeyPoint& kl = pKF->mvKeysUn[idx_last];
+                float dx = kc.pt.x - kl.pt.x;
+                float dy = kc.pt.y - kl.pt.y;
+                if(!std::isfinite(dx) || !std::isfinite(dy)) continue;
+                if (fabs(dx) > 30 || fabs(dy) > 30) continue;
+                avg_dy += dy;
+                avg_dx += dx;
+                cnt++;
+            }
+            if (cnt > 15)
+            {
+                avg_dx /= cnt;
+                avg_dy /= cnt;
+            }
+            else
+            {
+                avg_dx = 0;
+                avg_dy = 0;
+            }                                                                                                                                                                                                                                                                                    
+        }
+
 
        // pKF->SetPose(pKF->GetPose()*Two);
 
@@ -1178,15 +1213,14 @@ void System::SaveKeyFrameTrajectoryEuRoC(const string &filename)
             Sophus::SE3f Twb = pKF->GetImuPose();
             Eigen::Quaternionf q = Twb.unit_quaternion();
             Eigen::Vector3f twb = Twb.translation();
-            f << setprecision(6) << pKF->mTimeStamp  << " " <<  setprecision(9) << twb(0) << " " << twb(1) << " " << twb(2) << " " << q.x() << " " << q.y() << " " << q.z() << " " << q.w() << endl;
-
+            f << setprecision(6) << pKF->mTimeStamp  << " " <<  setprecision(9) << twb(0) << " " << twb(1) << " " << twb(2) << " " << q.x() << " " << q.y() << " " << q.z() << " " << q.w() << " " << avg_dx << " " << avg_dy << endl;
         }
         else
         {
             Sophus::SE3f Twc = pKF->GetPoseInverse();
             Eigen::Quaternionf q = Twc.unit_quaternion();
             Eigen::Vector3f t = Twc.translation();
-            f << setprecision(6) << pKF->mTimeStamp << " " <<  setprecision(9) << t(0) << " " << t(1) << " " << t(2) << " " << q.x() << " " << q.y() << " " << q.z() << " " << q.w() << endl;
+            f << setprecision(6) << pKF->mTimeStamp << " " <<  setprecision(9) << t(0) << " " << t(1) << " " << t(2) << " " << q.x() << " " << q.y() << " " << q.z() << " " << q.w() << " " << avg_dx << " " << avg_dy << endl;
         }
     }
     f.close();
